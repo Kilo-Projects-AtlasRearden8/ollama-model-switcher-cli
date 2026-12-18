@@ -1,0 +1,21 @@
+{
+  "name": "ollama-model-switcher",
+  "version": "1.0.0",
+  "description": "CLI that lists, pulls, and switches the default model on a configurable OpenAI-compatible endpoint (Ollama by default) with no API keys.",
+  "type": "module",
+  "bin": {
+    "oms": "./bin/oms.js"
+  },
+  "author": "Asdale Dynamics, LLC",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/asdale-dynamics/ollama-model-switcher-cli"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
