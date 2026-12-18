@@ -105,8 +105,12 @@ describe("client pullModel", () => {
     let received = null;
     const server = await startServer(async (req, res) => {
       received = await jsonBody(req);
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ status: "success" }));
+      res.setHeader("content-type", "application/x-ndjson");
+      res.end(
+        JSON.stringify({ status: "pulling", completed: 1, total: 10 }) +
+          "\n" +
+          JSON.stringify({ status: "success" }),
+      );
     });
     const port = server.address().port;
     saveConfig({ endpoint: `http://127.0.0.1:${port}`, type: "ollama" });

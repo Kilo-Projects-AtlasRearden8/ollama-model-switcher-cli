@@ -56,6 +56,17 @@ async function fetchJson(url, options) {
   return response.json();
 }
 
+async function readStreamAsText(response) {
+  const chunks = [];
+  const reader = response.body.getReader();
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
 export async function listModels(config) {
   const type = endpointKind(config.type);
   const url = tagsUrl(config.endpoint, type);
@@ -83,11 +94,46 @@ export async function pullModel(config, model) {
     throw new EndpointClientError("pull is only supported for ollama endpoints", 0);
   }
   const url = pullUrl(config.endpoint);
-  return fetchJson(url, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: model }),
-  });
+  let response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: model }),
+    });
+  } catch (error) {
+    throw new EndpointClientError(`could not connect to ${url}`, 0);
+  }
+  if (!response.ok) {
+    let detail = "";
+    try {
+      detail = await response.text();
+    } catch {
+      detail = "";
+    }
+    throw new EndpointClientError(
+      `HTTP ${response.status} ${response.statusText}${detail ? ": " + detail : ""}`,
+      response.status,
+    );
+  }
+  const text = await readStreamAsText(response);
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let event;
+    try {
+      event = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    if (event.status === "success") {
+      return event;
+    }
+    if (event.error) {
+      throw new EndpointClientError(event.error, 0);
+    }
+  }
+  throw new EndpointClientError(`pull of ${model} did not complete`, 0);
 }
 
 export { EndpointClientError, tagsUrl, pullUrl };
